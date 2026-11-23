@@ -1,4 +1,4 @@
-import { bookingDayClosed, winterOfferEligible, WINTER_DISCOUNT, bookingStartTimes } from "./booking-policy.js";
+import { bookingDayClosed, winterOfferEligible, WINTER_DISCOUNT, bookingStartTimes, hasAfternoonSchedule } from "./booking-policy.js";
 
 const LOCATION = "LR9S8A5TFKB2S";
 const ZONE = "America/Chicago";
@@ -70,12 +70,12 @@ function bookingDay(day){
   return new Date(day+"T12:00:00Z").getUTCDay();
 }
 const localStartTime = iso => new Intl.DateTimeFormat("en-GB",{timeZone:ZONE,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(iso));
-function allowedDailyStart(iso,weekday,duration){
+function allowedDailyStart(iso,date,weekday,duration){
   const time=localStartTime(iso);
   const [hour,minute]=time.split(":").map(Number);
   const end=hour*60+minute+duration;
-  if(!bookingStartTimes(dayOf(iso)).includes(time))return false;
-  if(weekday===6)return end<=19*60;
+  if(!bookingStartTimes(date).includes(time))return false;
+  if(hasAfternoonSchedule(date)||weekday===6)return end<=19*60;
   if(weekday===0)return end<=18*60;
   return false;
 }
@@ -97,14 +97,15 @@ async function dailyBookingCount(env,day,limit){
 async function availability(env,input){
   const range=dateRange(input.date),weekday=bookingDay(input.date);
   if(bookingDayClosed(input.date))return [];
-  const limit=weekday===6?1:3;
+  const singleOpening=weekday===6&&!hasAfternoonSchedule(input.date);
+  const limit=singleOpening?1:3;
   const profile=(await square(env,"/bookings/business-booking-profile")).business_booking_profile;
   if(!profile?.booking_enabled||!profile?.support_seller_level_writes)throw new BookingError("Online booking is temporarily unavailable. Please contact us to schedule.",503,"API_ACCESS");
   const segments=await segmentsFor(env,input);
   if(await dailyBookingCount(env,input.date,limit)>=limit)return [];
   const r=await square(env,"/bookings/availability/search",{query:{filter:{location_id:LOCATION,start_at_range:range,segment_filters:segments.map(s=>({service_variation_id:s.id}))}}});
-  const slots=(r.availabilities||[]).filter(a=>dayOf(a.start_at)===input.date&&Date.parse(a.start_at)>Date.now()&&allowedDailyStart(a.start_at,weekday,a.appointment_segments.reduce((total,segment)=>total+segment.duration_minutes,0)));
-  if(weekday===6){
+  const slots=(r.availabilities||[]).filter(a=>dayOf(a.start_at)===input.date&&Date.parse(a.start_at)>Date.now()&&allowedDailyStart(a.start_at,input.date,weekday,a.appointment_segments.reduce((total,segment)=>total+segment.duration_minutes,0)));
+  if(singleOpening){
     // Show one opening from this date's allowed start times, in preference order.
     const preferred=bookingStartTimes(input.date).find(time=>slots.some(a=>localStartTime(a.start_at)===time));
     return slots.filter(a=>localStartTime(a.start_at)===preferred);
