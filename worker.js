@@ -1,4 +1,4 @@
-import { bookingDayClosed, winterOfferEligible, WINTER_DISCOUNT, bookingStartTimes, hasAfternoonSchedule } from "./booking-policy.js";
+import { bookingDayClosed, winterOfferEligible, WINTER_DISCOUNT, bookingStartTimes, hasAfternoonSchedule, winterWeekendSchedule } from "./booking-policy.js";
 
 const LOCATION = "LR9S8A5TFKB2S";
 const ZONE = "America/Chicago";
@@ -97,8 +97,8 @@ async function dailyBookingCount(env,day,limit){
 async function availability(env,input){
   const range=dateRange(input.date),weekday=bookingDay(input.date);
   if(bookingDayClosed(input.date))return [];
-  const singleOpening=weekday===6&&!hasAfternoonSchedule(input.date);
-  const limit=singleOpening?1:3;
+  const singleOpening=weekday===6&&!hasAfternoonSchedule(input.date)&&!winterWeekendSchedule(input.date);
+  const limit=winterWeekendSchedule(input.date)?bookingStartTimes(input.date).length:(singleOpening?1:3);
   const profile=(await square(env,"/bookings/business-booking-profile")).business_booking_profile;
   if(!profile?.booking_enabled||!profile?.support_seller_level_writes)throw new BookingError("Online booking is temporarily unavailable. Please contact us to schedule.",503,"API_ACCESS");
   const segments=await segmentsFor(env,input);

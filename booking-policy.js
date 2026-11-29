@@ -15,10 +15,20 @@ const NOVEMBER_AFTERNOON_STARTS = Object.freeze([
 ]);
 
 export function hasAfternoonSchedule(date) {
-  return date >= '2026-11-23' && date <= '2026-11-29';
+  return date >= '2026-11-23' && date < '2026-11-29';
+}
+
+const winterWeekendStarts = {
+  6: Object.freeze(["13:30", "15:00"]),
+  0: Object.freeze(["08:00", "10:00", "12:00", "14:00"])
+};
+
+export function winterWeekendSchedule(date) {
+  return date >= '2026-11-29' && date <= '2027-01-31';
 }
 
 export function bookingStartTimes(date) {
+  if (winterWeekendSchedule(date)) return winterWeekendStarts[weekday(date)] || [];
   if (hasAfternoonSchedule(date)) return NOVEMBER_AFTERNOON_STARTS;
   return DATE_START_TIMES[date] || BOOKING_START_TIMES[weekday(date)] || [];
 }
