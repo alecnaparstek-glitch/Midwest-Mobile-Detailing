@@ -2,7 +2,7 @@ export const WINTER_DISCOUNT = 20;
 
 export const BOOKING_START_TIMES = Object.freeze({
   0: Object.freeze(["08:00", "11:00", "14:00"]),
-  6: Object.freeze(["14:00", "13:30", "14:30"])
+  6: Object.freeze(["13:30", "16:30"])
 });
 
 const DATE_START_TIMES = Object.freeze({
@@ -18,18 +18,15 @@ export function hasAfternoonSchedule(date) {
   return date >= '2026-11-23' && date < '2026-11-29';
 }
 
-const winterWeekendStarts = {
-  6: Object.freeze(["13:30", "15:00"]),
-  0: Object.freeze(["08:00", "10:00", "12:00", "14:00"])
-};
+const winterSundayStarts = Object.freeze(["08:00", "10:00", "12:00", "14:00"]);
 
 export function winterWeekendSchedule(date) {
   return date >= '2026-11-29' && date <= '2027-01-31';
 }
 
 export function bookingStartTimes(date) {
-  if (winterWeekendSchedule(date)) return winterWeekendStarts[weekday(date)] || [];
   if (hasAfternoonSchedule(date)) return NOVEMBER_AFTERNOON_STARTS;
+  if (winterWeekendSchedule(date) && weekday(date) === 0) return winterSundayStarts;
   return DATE_START_TIMES[date] || BOOKING_START_TIMES[weekday(date)] || [];
 }
 

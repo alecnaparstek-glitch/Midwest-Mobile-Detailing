@@ -75,7 +75,8 @@ function allowedDailyStart(iso,date,weekday,duration){
   const [hour,minute]=time.split(":").map(Number);
   const end=hour*60+minute+duration;
   if(!bookingStartTimes(date).includes(time))return false;
-  if(hasAfternoonSchedule(date)||weekday===6)return end<=19*60;
+  if(hasAfternoonSchedule(date))return end<=19*60;
+  if(weekday===6)return end<=20*60+30;
   if(weekday===0)return end<=18*60;
   return false;
 }
@@ -97,20 +98,14 @@ async function dailyBookingCount(env,day,limit){
 async function availability(env,input){
   const range=dateRange(input.date),weekday=bookingDay(input.date);
   if(bookingDayClosed(input.date))return [];
-  const singleOpening=weekday===6&&!hasAfternoonSchedule(input.date)&&!winterWeekendSchedule(input.date);
-  const limit=winterWeekendSchedule(input.date)?bookingStartTimes(input.date).length:(singleOpening?1:3);
+  const limit=weekday===6||winterWeekendSchedule(input.date)?bookingStartTimes(input.date).length:3;
   const profile=(await square(env,"/bookings/business-booking-profile")).business_booking_profile;
   if(!profile?.booking_enabled||!profile?.support_seller_level_writes)throw new BookingError("Online booking is temporarily unavailable. Please contact us to schedule.",503,"API_ACCESS");
   const segments=await segmentsFor(env,input);
   if(await dailyBookingCount(env,input.date,limit)>=limit)return [];
   const r=await square(env,"/bookings/availability/search",{query:{filter:{location_id:LOCATION,start_at_range:range,segment_filters:segments.map(s=>({service_variation_id:s.id}))}}});
   const slots=(r.availabilities||[]).filter(a=>dayOf(a.start_at)===input.date&&Date.parse(a.start_at)>Date.now()&&allowedDailyStart(a.start_at,input.date,weekday,a.appointment_segments.reduce((total,segment)=>total+segment.duration_minutes,0)));
-  if(singleOpening){
-    // Show one opening from this date's allowed start times, in preference order.
-    const preferred=bookingStartTimes(input.date).find(time=>slots.some(a=>localStartTime(a.start_at)===time));
-    return slots.filter(a=>localStartTime(a.start_at)===preferred);
-  }
-  return slots;
+  return slots.sort((a,b)=>Date.parse(a.start_at)-Date.parse(b.start_at));
 }
 function safeText(value,max){return typeof value==="string"?value.trim().slice(0,max):"";}
 async function sign(env,data){
