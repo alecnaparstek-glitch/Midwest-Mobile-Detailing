@@ -168,7 +168,7 @@ export default {
       if(url.pathname==="/api/booking/availability"){
         const choice=selection(input),unique=new Map();
         const discount=await winterOfferDiscount(env,input.offer,choice,input.date);
-        if(input.offer&&choice.pack==="interior"&&!discount)throw new BookingError("This date or offer link is ineligible. Return to Deals to start a new offer booking.",400,"OFFER_INELIGIBLE");
+        if(input.offer&&choice.pack==="interior"&&!discount)throw new BookingError("This date or offer link is ineligible. Please choose a regular booking or contact us.",400,"OFFER_INELIGIBLE");
         const slots=await availability(env,{...choice,date:input.date});
         for(const a of slots){
           if(unique.has(a.start_at))continue;
