@@ -114,6 +114,9 @@ html{scroll-behavior:smooth}
 .results-section{background:#fffaf3}
 .results-section .eyebrow,.contact-section .eyebrow{color:var(--orange)}
 .results-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.results-grid.results-pair{grid-template-columns:repeat(2,minmax(0,1fr));width:calc((200% - 20px) / 3);margin:20px auto 0}
+.results-pair .result-photo img{object-position:center 82%}
+@media(max-width:760px){.results-grid.results-pair{width:100%;gap:12px}.results-pair .result-label{left:8px;top:8px;padding:5px 10px}.results-pair .result-photo figcaption{padding:10px}}
 .result-photo{margin:0;background:#fff;border:1px solid #eadac6;border-radius:16px;overflow:hidden}
 .result-photo>a{display:block;position:relative;overflow:hidden}
 .result-photo img{display:block;width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;object-position:center}
